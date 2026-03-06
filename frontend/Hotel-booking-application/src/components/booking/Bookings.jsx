@@ -22,16 +22,6 @@ const Bookings = () => {
 		}, 1000)
 	}, [])
 
-	const handleBookingCancellation = async (bookingId) => {
-		try {
-			await cancelBooking(bookingId)
-			const data = await getAllBookings()
-			setBookingInfo(data)
-		} catch (error) {
-			setError(error.message)
-		}
-	}
-
 	return (
 		<section style={{ backgroundColor: "whitesmoke" }}>
 			<Header title={"Existing Bookings"} />
@@ -41,7 +31,7 @@ const Bookings = () => {
 			) : (
 				<BookingsTable
 					bookingInfo={bookingInfo}
-					handleBookingCancellation={handleBookingCancellation}
+					setBookingInfo={setBookingInfo}
 				/>
 			)}
 		</section>

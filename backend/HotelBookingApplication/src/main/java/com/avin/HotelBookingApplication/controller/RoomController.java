@@ -13,6 +13,7 @@ import com.avin.HotelBookingApplication.exception.PhotoRetrievalException;
 import com.avin.HotelBookingApplication.exception.ResourceNotFoundException;
 import com.avin.HotelBookingApplication.model.BookedRoom;
 import com.avin.HotelBookingApplication.model.Room;
+import com.avin.HotelBookingApplication.model.RoomStatus;
 import com.avin.HotelBookingApplication.response.BookingResponse;
 import com.avin.HotelBookingApplication.response.RoomResponse;
 import com.avin.HotelBookingApplication.service.BookingService;
@@ -27,8 +28,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
-
 
 @RestController
 @RequiredArgsConstructor
@@ -60,12 +59,12 @@ public class RoomController {
         List<RoomResponse> roomResponses = new ArrayList<>();
         for (Room room : rooms) {
             byte[] photoBytes = roomService.getRoomPhotoByRoomId(room.getId());
+            RoomResponse roomResponse = getRoomResponse(room);
             if (photoBytes != null && photoBytes.length > 0) {
                 String base64Photo = Base64.encodeBase64String(photoBytes);
-                RoomResponse roomResponse = getRoomResponse(room);
                 roomResponse.setPhoto(base64Photo);
-                roomResponses.add(roomResponse);
             }
+            roomResponses.add(roomResponse);
         }
         return ResponseEntity.ok(roomResponses);
     }
@@ -75,6 +74,23 @@ public class RoomController {
     public ResponseEntity<Void> deleteRoom(@PathVariable Long roomId) {
         roomService.deleteRoom(roomId);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    /** ADMIN: Change room status (AVAILABLE / MAINTENANCE / INACTIVE) */
+    @PatchMapping("/{roomId}/status")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<?> updateRoomStatus(@PathVariable Long roomId,
+            @RequestParam String status) {
+        try {
+            RoomStatus newStatus = RoomStatus.valueOf(status.toUpperCase());
+            Room room = roomService.getRoomById(roomId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Room not found: " + roomId));
+            room.setStatus(newStatus);
+            roomService.updateRoom(roomId, room.getRoomType(), room.getRoomPrice(), null);
+            return ResponseEntity.ok("Room status updated to " + newStatus);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Invalid status. Use: AVAILABLE, MAINTENANCE, INACTIVE");
+        }
     }
 
     @PutMapping("/update/{roomId}")
@@ -110,12 +126,12 @@ public class RoomController {
         List<RoomResponse> roomResponses = new ArrayList<>();
         for (Room room : availableRooms) {
             byte[] photoBytes = roomService.getRoomPhotoByRoomId(room.getId());
+            RoomResponse roomResponse = getRoomResponse(room);
             if (photoBytes != null && photoBytes.length > 0) {
                 String photoBase64 = Base64.encodeBase64String(photoBytes);
-                RoomResponse roomResponse = getRoomResponse(room);
                 roomResponse.setPhoto(photoBase64);
-                roomResponses.add(roomResponse);
             }
+            roomResponses.add(roomResponse);
         }
         if (roomResponses.isEmpty()) {
             return ResponseEntity.noContent().build();

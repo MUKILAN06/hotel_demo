@@ -11,7 +11,6 @@ import java.sql.Blob;
 import java.util.ArrayList;
 import java.util.List;
 
-
 @Entity
 @Getter
 @Setter
@@ -19,21 +18,32 @@ import java.util.List;
 public class Room {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private  Long id;
+    private Long id;
+
+    @Column(unique = true)
+    private String roomNumber;
+
     private String roomType;
     private BigDecimal roomPrice;
+    private int capacity;
     private boolean isBooked = false;
+
+    @Enumerated(EnumType.STRING)
+    private RoomStatus status = RoomStatus.AVAILABLE;
+
     @Lob
     private Blob photo;
 
-    @OneToMany(mappedBy="room", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<BookedRoom> bookings;
 
     public Room() {
         this.bookings = new ArrayList<>();
+        this.status = RoomStatus.AVAILABLE;
     }
-    public void addBooking(BookedRoom booking){
-        if (bookings == null){
+
+    public void addBooking(BookedRoom booking) {
+        if (bookings == null) {
             bookings = new ArrayList<>();
         }
         bookings.add(booking);

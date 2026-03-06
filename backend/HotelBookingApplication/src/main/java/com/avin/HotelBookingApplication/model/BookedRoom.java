@@ -6,8 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -17,7 +18,7 @@ import java.time.LocalDate;
 public class BookedRoom {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private  Long bookingId;
+    private Long bookingId;
 
     @Column(name = "check_in")
     private LocalDate checkInDate;
@@ -26,7 +27,7 @@ public class BookedRoom {
     private LocalDate checkOutDate;
 
     @Column(name = "guest_fullName")
-    private String guestFullName; 
+    private String guestFullName;
 
     @Column(name = "guest_email")
     private String guestEmail;
@@ -43,11 +44,29 @@ public class BookedRoom {
     @Column(name = "confirmation_Code")
     private String bookingConfirmationCode;
 
+    @Column(name = "total_amount")
+    private BigDecimal totalAmount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "booking_status")
+    private BookingStatus status = BookingStatus.REQUESTED;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_id")
     private Room room;
 
-    public void calculateTotalNumberOfGuest(){
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        if (this.status == null) {
+            this.status = BookingStatus.REQUESTED;
+        }
+    }
+
+    public void calculateTotalNumberOfGuest() {
         this.totalNumOfGuest = this.NumOfAdults + NumOfChildren;
     }
 
@@ -63,5 +82,15 @@ public class BookedRoom {
 
     public void setBookingConfirmationCode(String bookingConfirmationCode) {
         this.bookingConfirmationCode = bookingConfirmationCode;
+    }
+
+    /**
+     * Auto-calculate totalAmount = roomPrice × numberOfNights
+     */
+    public void calculateTotalAmount(BigDecimal pricePerNight) {
+        if (checkInDate != null && checkOutDate != null && pricePerNight != null) {
+            long nights = java.time.temporal.ChronoUnit.DAYS.between(checkInDate, checkOutDate);
+            this.totalAmount = pricePerNight.multiply(BigDecimal.valueOf(nights));
+        }
     }
 }

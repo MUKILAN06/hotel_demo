@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import { deleteUser, getBookingsByUserId, getUser } from "../utils/ApiFunctions"
+import { deleteUser, getBookingsByUserId, getUser, requestCancellation } from "../utils/ApiFunctions"
 import { useNavigate } from "react-router-dom"
 import moment from "moment"
 
@@ -54,6 +54,18 @@ const Profile = () => {
 
 		fetchBookings()
 	}, [userId])
+
+	const handleCancelRequest = async (bookingId) => {
+		if (window.confirm("Are you sure you want to request cancellation for this booking?")) {
+			try {
+				await requestCancellation(bookingId)
+				const data = await getBookingsByUserId(userId, token)
+				setBookings(data)
+			} catch (error) {
+				setErrorMessage(error.message)
+			}
+		}
+	}
 
 	const handleDeleteAccount = async () => {
 		const confirmed = window.confirm(
@@ -159,8 +171,9 @@ const Profile = () => {
 											<th scope="col">Room Type</th>
 											<th scope="col">Check In Date</th>
 											<th scope="col">Check Out Date</th>
-											<th scope="col">Confirmation Code</th>
+											<th scope="col">Total Amount</th>
 											<th scope="col">Status</th>
+											<th scope="col">Action</th>
 										</tr>
 									</thead>
 									<tbody>
@@ -177,8 +190,25 @@ const Profile = () => {
 														.subtract(1, "month")
 														.format("MMM Do, YYYY")}
 												</td>
-												<td>{booking.bookingConfirmationCode}</td>
-												<td className="text-success">On-going</td>
+												<td>{booking.totalAmount ? `$${booking.totalAmount}` : "-"}</td>
+												<td>
+													<span className={`badge ${booking.status === 'CONFIRMED' || booking.status === 'CHECKED_IN' ? 'bg-success' :
+														booking.status === 'REQUESTED' ? 'bg-info text-dark' :
+															booking.status === 'CANCEL_REQUESTED' ? 'bg-warning text-dark' :
+																booking.status === 'CHECKED_OUT' ? 'bg-dark' : 'bg-danger'
+														}`}>
+														{booking.status || 'UNKNOWN'}
+													</span>
+												</td>
+												<td>
+													{(booking.status === 'REQUESTED' || booking.status === 'CONFIRMED') && (
+														<button
+															className="btn btn-outline-danger btn-sm"
+															onClick={() => handleCancelRequest(booking.id)}>
+															Req Cancel
+														</button>
+													)}
+												</td>
 											</tr>
 										))}
 									</tbody>

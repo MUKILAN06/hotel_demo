@@ -1,6 +1,5 @@
 package com.avin.HotelBookingApplication.repository;
 
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -8,7 +7,6 @@ import com.avin.HotelBookingApplication.model.Room;
 
 import java.time.LocalDate;
 import java.util.List;
-
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
@@ -24,4 +22,3 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     List<Room> findAvailableRoomsByDatesAndType(LocalDate checkInDate, LocalDate checkOutDate, String roomType);
 }
-

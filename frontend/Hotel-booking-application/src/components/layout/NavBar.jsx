@@ -1,14 +1,26 @@
-import React, { useContext, useState } from "react"
+import React, { useContext, useState, useEffect, useRef } from "react"
 import { NavLink, Link } from "react-router-dom"
 import Logout from "../auth/Logout"
 
 
 const NavBar = () => {
 	const [showAccount, setShowAccount] = useState(false)
+	const dropdownRef = useRef(null)
 
 	const handleAccountClick = () => {
 		setShowAccount(!showAccount)
 	}
+
+	// Close dropdown when clicking outside
+	useEffect(() => {
+		const handleOutsideClick = (e) => {
+			if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+				setShowAccount(false)
+			}
+		}
+		document.addEventListener("mousedown", handleOutsideClick)
+		return () => document.removeEventListener("mousedown", handleOutsideClick)
+	}, [])
 
 	const isLoggedIn = localStorage.getItem("token")
 	const userRole = localStorage.getItem("userRole")
@@ -55,29 +67,35 @@ const NavBar = () => {
 							</NavLink>
 						</li>
 
-						<li className="nav-item dropdown">
+						<li className="nav-item dropdown" ref={dropdownRef}>
 							<a
 								className={`nav-link dropdown-toggle ${showAccount ? "show" : ""}`}
 								href="#"
 								role="button"
-								data-bs-toggle="dropdown"
-								aria-expanded="false"
-								onClick={handleAccountClick}>
+								aria-expanded={showAccount}
+								onClick={(e) => { e.preventDefault(); handleAccountClick() }}>
 								{" "}
 								Account
 							</a>
 
 							<ul
-								className={`dropdown-menu ${showAccount ? "show" : ""}`}
+								className={`dropdown-menu dropdown-menu-end ${showAccount ? "show" : ""}`}
 								aria-labelledby="navbarDropdown">
 								{isLoggedIn ? (
 									<Logout />
 								) : (
-									<li>
-										<Link className="dropdown-item" to={"/login"}>
-											Login
-										</Link>
-									</li>
+									<>
+										<li>
+											<Link className="dropdown-item" to={"/login"} onClick={() => setShowAccount(false)}>
+												Login
+											</Link>
+										</li>
+										<li>
+											<Link className="dropdown-item" to={"/register"} onClick={() => setShowAccount(false)}>
+												Register
+											</Link>
+										</li>
+									</>
 								)}
 							</ul>
 						</li>

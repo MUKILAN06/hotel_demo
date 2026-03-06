@@ -19,7 +19,7 @@ export async function addRoom(photo, roomType, roomPrice) {
 	formData.append("roomType", roomType)
 	formData.append("roomPrice", roomPrice)
 
-	const response = await api.post("/rooms/add/new-room", formData,{
+	const response = await api.post("/rooms/add/new-room", formData, {
 		headers: getHeader()
 	})
 	if (response.status === 201) {
@@ -65,7 +65,7 @@ export async function updateRoom(roomId, roomData) {
 	formData.append("roomType", roomData.roomType)
 	formData.append("roomPrice", roomData.roomPrice)
 	formData.append("photo", roomData.photo)
-	const response = await api.put(`/rooms/update/${roomId}`, formData,{
+	const response = await api.put(`/rooms/update/${roomId}`, formData, {
 		headers: getHeader()
 	})
 	return response
@@ -121,13 +121,93 @@ export async function getBookingByConfirmationCode(confirmationCode) {
 	}
 }
 
-/* This is the function to cancel user booking */
-export async function cancelBooking(bookingId) {
+/* CUSTOMER: Request cancellation of a booking (sets status to CANCEL_REQUESTED) */
+export async function requestCancellation(bookingId) {
 	try {
-		const result = await api.delete(`/bookings/booking/${bookingId}/delete`)
+		const result = await api.patch(`/bookings/booking/${bookingId}/request-cancel`, {}, {
+			headers: getHeader()
+		})
 		return result.data
 	} catch (error) {
-		throw new Error(`Error cancelling booking :${error.message}`)
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error requesting cancellation: ${error.message}`)
+	}
+}
+
+/* ADMIN: Approve a cancellation request */
+export async function approveCancellation(bookingId) {
+	try {
+		const result = await api.patch(`/bookings/booking/${bookingId}/approve-cancel`, {}, {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error approving cancellation: ${error.message}`)
+	}
+}
+
+/* ADMIN: Force cancel a booking */
+export async function cancelBooking(bookingId) {
+	try {
+		const result = await api.delete(`/bookings/booking/${bookingId}/delete`, {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error cancelling booking: ${error.message}`)
+	}
+}
+
+/* ADMIN: Confirm a booking */
+export async function confirmBooking(bookingId) {
+	try {
+		const result = await api.patch(`/bookings/booking/${bookingId}/confirm`, {}, {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error confirming booking: ${error.message}`)
+	}
+}
+
+/* ADMIN: Check-in a booking */
+export async function checkInBooking(bookingId) {
+	try {
+		const result = await api.patch(`/bookings/booking/${bookingId}/check-in`, {}, {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error checking in: ${error.message}`)
+	}
+}
+
+/* ADMIN: Check-out a booking */
+export async function checkOutBooking(bookingId) {
+	try {
+		const result = await api.patch(`/bookings/booking/${bookingId}/check-out`, {}, {
+			headers: getHeader()
+		})
+		return result.data
+	} catch (error) {
+		if (error.response && error.response.data) {
+			throw new Error(error.response.data)
+		}
+		throw new Error(`Error checking out: ${error.message}`)
 	}
 }
 
@@ -146,8 +226,12 @@ export async function registerUser(registration) {
 		const response = await api.post("/auth/register-user", registration)
 		return response.data
 	} catch (error) {
-		if (error.reeponse && error.response.data) {
-			throw new Error(error.response.data)
+		if (error.response && error.response.data) {
+			const data = error.response.data
+			const message = typeof data === "string"
+				? data
+				: data.message || data.error || JSON.stringify(data)
+			throw new Error(message)
 		} else {
 			throw new Error(`User registration error : ${error.message}`)
 		}
