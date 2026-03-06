@@ -6,7 +6,8 @@ const EditRoom = () => {
 	const [room, setRoom] = useState({
 		photo: "",
 		roomType: "",
-		roomPrice: ""
+		roomPrice: "",
+		capacity: ""
 	})
 
 	const [imagePreview, setImagePreview] = useState("")
@@ -98,6 +99,21 @@ const EditRoom = () => {
 								id="roomPrice"
 								name="roomPrice"
 								value={room.roomPrice}
+								onChange={handleInputChange}
+							/>
+						</div>
+
+						<div className="mb-3">
+							<label htmlFor="capacity" className="form-label hotel-color">
+								Max Capacity (Guests)
+							</label>
+							<input
+								type="number"
+								min={1}
+								className="form-control"
+								id="capacity"
+								name="capacity"
+								value={room.capacity}
 								onChange={handleInputChange}
 							/>
 						</div>

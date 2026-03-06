@@ -12,6 +12,7 @@ const BookingForm = () => {
 	const [isSubmitted, setIsSubmitted] = useState(false)
 	const [errorMessage, setErrorMessage] = useState("")
 	const [roomPrice, setRoomPrice] = useState(0)
+	const [roomCapacity, setRoomCapacity] = useState(0)
 
 	const currentUser = localStorage.getItem("userId")
 
@@ -38,6 +39,7 @@ const BookingForm = () => {
 		try {
 			const response = await getRoomById(roomId)
 			setRoomPrice(response.roomPrice)
+			setRoomCapacity(response.capacity || 0)
 		} catch (error) {
 			throw new Error(error)
 		}
@@ -59,7 +61,12 @@ const BookingForm = () => {
 		const adultCount = parseInt(booking.numOfAdults)
 		const childrenCount = parseInt(booking.numOfChildren)
 		const totalCount = adultCount + childrenCount
-		return totalCount >= 1 && adultCount >= 1
+		if (totalCount < 1 || adultCount < 1) return false
+		if (roomCapacity > 0 && totalCount > roomCapacity) {
+			setErrorMessage(`Exceeds room capacity: maximum ${roomCapacity} guest(s) allowed.`)
+			return false
+		}
+		return true
 	}
 
 	const isCheckOutDateValid = () => {
@@ -225,6 +232,13 @@ const BookingForm = () => {
 											</Form.Control.Feedback>
 										</div>
 									</div>
+									{roomCapacity > 0 && (
+										<p className="text-muted small mt-1">
+											<span className="badge bg-secondary me-1">Max capacity</span>
+											{roomCapacity} guest(s)
+										</p>
+									)}
+									{errorMessage && <p className="error-message text-danger">{errorMessage}</p>}
 								</fieldset>
 
 								<div className="fom-group mt-2 mb-2">

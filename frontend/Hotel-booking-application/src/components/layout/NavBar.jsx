@@ -61,11 +61,7 @@ const NavBar = () => {
 					</ul>
 
 					<ul className="d-flex navbar-nav">
-						<li className="nav-item">
-							<NavLink className="nav-link" to={"/find-booking"}>
-								Find my booking
-							</NavLink>
-						</li>
+
 
 						<li className="nav-item dropdown" ref={dropdownRef}>
 							<a

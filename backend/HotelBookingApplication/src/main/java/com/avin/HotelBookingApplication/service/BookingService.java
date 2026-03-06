@@ -105,11 +105,14 @@ public class BookingService implements IBookingService {
         }
 
         Room room = booking.getRoom();
+        // Overlap rule: two bookings overlap if newStart < existingEnd AND newEnd >
+        // existingStart
+        // Same-day turnover (checkout Jan 15, new checkin Jan 15) is NOT an overlap.
         boolean hasConflict = room.getBookings().stream()
                 .filter(b -> !b.getBookingId().equals(bookingId))
                 .filter(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.CHECKED_IN)
-                .anyMatch(b -> !(booking.getCheckOutDate().isBefore(b.getCheckInDate()) ||
-                        booking.getCheckInDate().isAfter(b.getCheckOutDate())));
+                .anyMatch(b -> booking.getCheckInDate().isBefore(b.getCheckOutDate()) &&
+                        booking.getCheckOutDate().isAfter(b.getCheckInDate()));
 
         if (hasConflict) {
             throw new InvalidBookingRequestException(
@@ -177,15 +180,30 @@ public class BookingService implements IBookingService {
 
         Room room = roomService.getRoomById(roomId).get();
 
-        if (room.getStatus() != null && room.getStatus() != RoomStatus.AVAILABLE) {
-            throw new InvalidBookingRequestException(
-                    "Room is not available for booking. Current status: " + room.getStatus());
+        // Business Rule: room must be in AVAILABLE status
+        // This also covers MAINTENANCE and INACTIVE rooms — they are not AVAILABLE.
+        if (room.getStatus() == null || room.getStatus() != RoomStatus.AVAILABLE) {
+            String reason = (room.getStatus() == RoomStatus.MAINTENANCE)
+                    ? "Room is currently under maintenance and cannot be booked."
+                    : "Room is not available for booking. Current status: " + room.getStatus();
+            throw new InvalidBookingRequestException(reason);
         }
 
+        // Business Rule: total guests (adults + children) must not exceed room capacity
+        int totalGuests = bookingRequest.getTotalNumOfGuest();
+        if (room.getCapacity() > 0 && totalGuests > room.getCapacity()) {
+            throw new InvalidBookingRequestException(
+                    "Number of guests (" + totalGuests + ") exceeds the maximum capacity of this room ("
+                            + room.getCapacity() + " guests).");
+        }
+
+        // Overlap rule: two bookings overlap if newStart < existingEnd AND newEnd >
+        // existingStart.
+        // Same-day turnover (checkout Jan 15, new checkin Jan 15) is NOT an overlap.
         boolean hasConflict = room.getBookings().stream()
                 .filter(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.CHECKED_IN)
-                .anyMatch(b -> !(bookingRequest.getCheckOutDate().isBefore(b.getCheckInDate()) ||
-                        bookingRequest.getCheckInDate().isAfter(b.getCheckOutDate())));
+                .anyMatch(b -> bookingRequest.getCheckInDate().isBefore(b.getCheckOutDate()) &&
+                        bookingRequest.getCheckOutDate().isAfter(b.getCheckInDate()));
 
         if (hasConflict) {
             throw new InvalidBookingRequestException(

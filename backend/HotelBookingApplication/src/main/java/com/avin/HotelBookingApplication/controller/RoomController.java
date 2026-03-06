@@ -9,6 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.avin.HotelBookingApplication.exception.InvalidBookingRequestException;
 import com.avin.HotelBookingApplication.exception.PhotoRetrievalException;
 import com.avin.HotelBookingApplication.exception.ResourceNotFoundException;
 import com.avin.HotelBookingApplication.model.BookedRoom;
@@ -41,10 +42,12 @@ public class RoomController {
     public ResponseEntity<RoomResponse> addNewRoom(
             @RequestParam("photo") MultipartFile photo,
             @RequestParam("roomType") String roomType,
-            @RequestParam("roomPrice") BigDecimal roomPrice) throws SQLException, IOException {
-        Room savedRoom = roomService.addNewRoom(photo, roomType, roomPrice);
+            @RequestParam("roomPrice") BigDecimal roomPrice,
+            @RequestParam("capacity") int capacity) throws SQLException, IOException {
+        Room savedRoom = roomService.addNewRoom(photo, roomType, roomPrice, capacity);
         RoomResponse response = new RoomResponse(savedRoom.getId(), savedRoom.getRoomType(),
                 savedRoom.getRoomPrice());
+        response.setCapacity(savedRoom.getCapacity());
         return ResponseEntity.ok(response);
     }
 
@@ -71,9 +74,13 @@ public class RoomController {
 
     @DeleteMapping("/delete/room/{roomId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
-    public ResponseEntity<Void> deleteRoom(@PathVariable Long roomId) {
-        roomService.deleteRoom(roomId);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    public ResponseEntity<?> deleteRoom(@PathVariable Long roomId) {
+        try {
+            roomService.deleteRoom(roomId);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } catch (InvalidBookingRequestException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     /** ADMIN: Change room status (AVAILABLE / MAINTENANCE / INACTIVE) */
@@ -86,7 +93,7 @@ public class RoomController {
             Room room = roomService.getRoomById(roomId)
                     .orElseThrow(() -> new ResourceNotFoundException("Room not found: " + roomId));
             room.setStatus(newStatus);
-            roomService.updateRoom(roomId, room.getRoomType(), room.getRoomPrice(), null);
+            roomService.updateRoom(roomId, room.getRoomType(), room.getRoomPrice(), null, room.getCapacity());
             return ResponseEntity.ok("Room status updated to " + newStatus);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body("Invalid status. Use: AVAILABLE, MAINTENANCE, INACTIVE");
@@ -98,11 +105,12 @@ public class RoomController {
     public ResponseEntity<RoomResponse> updateRoom(@PathVariable Long roomId,
             @RequestParam(required = false) String roomType,
             @RequestParam(required = false) BigDecimal roomPrice,
+            @RequestParam(required = false) Integer capacity,
             @RequestParam(required = false) MultipartFile photo) throws SQLException, IOException {
         byte[] photoBytes = photo != null && !photo.isEmpty() ? photo.getBytes()
                 : roomService.getRoomPhotoByRoomId(roomId);
         Blob photoBlob = photoBytes != null && photoBytes.length > 0 ? new SerialBlob(photoBytes) : null;
-        Room theRoom = roomService.updateRoom(roomId, roomType, roomPrice, photoBytes);
+        Room theRoom = roomService.updateRoom(roomId, roomType, roomPrice, photoBytes, capacity);
         theRoom.setPhoto(photoBlob);
         RoomResponse roomResponse = getRoomResponse(theRoom);
         return ResponseEntity.ok(roomResponse);
@@ -159,7 +167,7 @@ public class RoomController {
         }
         return new RoomResponse(room.getId(),
                 room.getRoomType(), room.getRoomPrice(),
-                room.isBooked(), photoBytes, bookingInfo);
+                room.getCapacity(), room.isBooked(), photoBytes, bookingInfo);
     }
 
     private List<BookedRoom> getAllBookingsByRoomId(Long roomId) {

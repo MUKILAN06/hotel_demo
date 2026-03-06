@@ -7,7 +7,8 @@ const AddRoom = () => {
 	const [newRoom, setNewRoom] = useState({
 		photo: null,
 		roomType: "",
-		roomPrice: ""
+		roomPrice: "",
+		capacity: ""
 	})
 
 	const [successMessage, setSuccessMessage] = useState("")
@@ -36,10 +37,10 @@ const AddRoom = () => {
 	const handleSubmit = async (e) => {
 		e.preventDefault()
 		try {
-			const success = await addRoom(newRoom.photo, newRoom.roomType, newRoom.roomPrice)
+			const success = await addRoom(newRoom.photo, newRoom.roomType, newRoom.roomPrice, newRoom.capacity)
 			if (success !== undefined) {
 				setSuccessMessage("A new room was  added successfully !")
-				setNewRoom({ photo: null, roomType: "", roomPrice: "" })
+				setNewRoom({ photo: null, roomType: "", roomPrice: "", capacity: "" })
 				setImagePreview("")
 				setErrorMessage("")
 			} else {
@@ -90,6 +91,23 @@ const AddRoom = () => {
 									name="roomPrice"
 									value={newRoom.roomPrice}
 									onChange={handleRoomInputChange}
+								/>
+							</div>
+
+							<div className="mb-3">
+								<label htmlFor="capacity" className="form-label">
+									Max Capacity (Guests)
+								</label>
+								<input
+									required
+									type="number"
+									min={1}
+									className="form-control"
+									id="capacity"
+									name="capacity"
+									value={newRoom.capacity}
+									onChange={handleRoomInputChange}
+									placeholder="e.g. 2"
 								/>
 							</div>
 

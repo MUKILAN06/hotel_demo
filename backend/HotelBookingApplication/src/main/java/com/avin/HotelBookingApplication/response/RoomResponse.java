@@ -7,16 +7,16 @@ import org.apache.tomcat.util.codec.binary.Base64;
 import java.math.BigDecimal;
 import java.util.List;
 
-
 @Data
 @NoArgsConstructor
 public class RoomResponse {
     private Long id;
     private String roomType;
     private BigDecimal roomPrice;
+    private int capacity;
     private boolean isBooked;
     private String photo;
-    private List<BookingResponse>bookings;
+    private List<BookingResponse> bookings;
 
     public RoomResponse(Long id, String roomType, BigDecimal roomPrice) {
         this.id = id;
@@ -25,13 +25,24 @@ public class RoomResponse {
     }
 
     public RoomResponse(Long id, String roomType, BigDecimal roomPrice, boolean isBooked,
-                        byte[] photoBytes , List<BookingResponse> bookings) {
+            byte[] photoBytes, List<BookingResponse> bookings) {
         this.id = id;
         this.roomType = roomType;
         this.roomPrice = roomPrice;
         this.isBooked = isBooked;
         this.photo = photoBytes != null ? Base64.encodeBase64String(photoBytes) : null;
-       this.bookings = bookings;
+        this.bookings = bookings;
+    }
+
+    public RoomResponse(Long id, String roomType, BigDecimal roomPrice, int capacity,
+            boolean isBooked, byte[] photoBytes, List<BookingResponse> bookings) {
+        this.id = id;
+        this.roomType = roomType;
+        this.roomPrice = roomPrice;
+        this.capacity = capacity;
+        this.isBooked = isBooked;
+        this.photo = photoBytes != null ? Base64.encodeBase64String(photoBytes) : null;
+        this.bookings = bookings;
     }
 
 }

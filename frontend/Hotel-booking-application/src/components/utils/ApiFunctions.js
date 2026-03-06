@@ -13,11 +13,12 @@ export const getHeader = () => {
 }
 
 /* This function adds a new room room to the database */
-export async function addRoom(photo, roomType, roomPrice) {
+export async function addRoom(photo, roomType, roomPrice, capacity) {
 	const formData = new FormData()
 	formData.append("photo", photo)
 	formData.append("roomType", roomType)
 	formData.append("roomPrice", roomPrice)
+	formData.append("capacity", capacity)
 
 	const response = await api.post("/rooms/add/new-room", formData, {
 		headers: getHeader()
@@ -65,6 +66,9 @@ export async function updateRoom(roomId, roomData) {
 	formData.append("roomType", roomData.roomType)
 	formData.append("roomPrice", roomData.roomPrice)
 	formData.append("photo", roomData.photo)
+	if (roomData.capacity !== undefined && roomData.capacity !== "") {
+		formData.append("capacity", roomData.capacity)
+	}
 	const response = await api.put(`/rooms/update/${roomId}`, formData, {
 		headers: getHeader()
 	})
